@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.part
+*.mp4
+agent/bin/
+agent/models/
+.env
