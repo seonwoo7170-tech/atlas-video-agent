@@ -5,3 +5,7 @@ __pycache__/
 agent/bin/
 agent/models/
 .env
+jobs/
+library/
+server/jobs.db
+videos/

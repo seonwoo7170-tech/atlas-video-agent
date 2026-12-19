@@ -35,3 +35,31 @@
 - 대본 JSON: fixed(제품/인물 고정 문구) + shots[{seconds, line, prompt}], 선택 refs[제품 이미지 경로]
 - 샷 해상도 기본 544x960 (`--size 352x640`으로 빠른 테스트)
 - 미검증: 실제 GPU 생성 품질과 제품 일관성은 실기기에서 확정 필요
+
+## 이미지 파이프라인 + 웹 UI (2026-12-19)
+Wowmaru 간편함(웹 입력 → 에이전트 전송 → PC 로컬 생성 → PC 저장)에 이미지 모델
+단계를 넣어 캐릭터 일관성을 확보한다. 설계: docs/DESIGN-IMAGE-PIPELINE.md
+
+- 웹 UI: 입력 1개 + 길이 + 토글(캐릭터 일관성/나레이션/자막/세로/유튜브/자동진행),
+  모드 3종(영상/이미지만/캐릭터 만들기), 스타일 2택(애니메이션/실사),
+  이미지 미리보기/크게보기/장별 다시뽑기/승인 후 영상 진행, 진행 상태 표시
+- 파이프라인(agent/pipeline.py): 대본 분석(script.json) → 캐릭터 시트 → 키프레임
+  → 이미지 확인 대기 → 장면별 클립(tela) → TTS 나레이션 → FFmpeg 조립.
+  단계 상태 머신 + state.json 재개, 실패 단계/장면만 재시도
+- 이미지 모듈(agent/image_gen.py): mock 백엔드(모델 없이 흐름 검증) +
+  SDXL 로컬 실행부(스타일별 체크포인트/앵커 자동 전환, IP-Adapter 자리)
+- 서버(server/main.py): 표준 라이브러리 + SQLite 큐, 설치 불필요
+- 캐릭터 라이브러리(library/characters): "@이름"으로 재사용, 숏드라마 연속극
+- 역사 다큐: genre=history 시 시대 고증 프롬프트 + 사실 검증 표시
+
+실행 (mock으로 흐름 확인):
+  python server/main.py --port 8000 --mock-run   # 브라우저에서 http://127.0.0.1:8000
+실행 (실제 에이전트):
+  python server/main.py --port 8000
+  python agent/agent.py --server http://localhost:8000 --models-dir "%LOCALAPPDATA%\wowmaru" --image-backend sdxl --image-models-dir models
+테스트: python tests/test_pipeline.py (mock 전체 흐름 32 checks)
+
+미실측 (사용자 PC에서 확정):
+- tela 이미지 참조 필드 형식 (agent/pipeline.py TelaVideoBackend의 refs 자리)
+- SDXL 체크포인트 다운로드/라이선스, 장당 생성 시간, VRAM
+- TTS 실제 목소리 (현재 mock 무음, CommandTtsBackend 자리 있음)

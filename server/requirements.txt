@@ -1,3 +1,1 @@
-fastapi
-uvicorn
-pydantic
+# 서버는 표준 라이브러리만 사용한다 (설치 불필요)

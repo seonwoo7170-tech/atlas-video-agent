@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Video</title>
+<style>
+  :root{--bg:#111318;--card:#1b1e26;--line:#2c303c;--text:#eef0f4;--muted:#9aa1b1;--accent:#6c8cff}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+  .wrap{max-width:640px;margin:0 auto;padding:16px}
+  header{display:flex;justify-content:space-between;align-items:center;margin:6px 0 14px}
+  header b{font-size:20px} .pc{font-size:12px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .modes,.styles{display:flex;gap:6px;margin-bottom:12px}
+  .modes button,.styles button{flex:1;padding:10px;border-radius:99px;border:1px solid var(--line);
+    background:transparent;color:var(--text);font-weight:600;cursor:pointer}
+  .modes button.on,.styles button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  label{font-size:13px;color:var(--muted)}
+  textarea{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:12px;
+    background:var(--bg);color:var(--text);resize:vertical;font:inherit}
+  .row{display:flex;gap:8px;align-items:center;margin-top:12px}
+  input[type=number]{width:72px;padding:8px;border:1px solid var(--line);border-radius:9px;
+    background:var(--bg);color:var(--text)}
+  select{padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text)}
+  .toggles{margin-top:14px;display:grid;gap:11px}
+  .toggle{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+  .switch{width:50px;height:28px;border-radius:99px;border:0;background:#3a3f4d;position:relative;cursor:pointer}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.15s}
+  .switch.on{background:var(--accent)} .switch.on::after{left:25px}
+  .go{width:100%;margin-top:16px;padding:15px;border:0;border-radius:13px;background:var(--accent);
+    color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+  .job{border-top:1px solid var(--line);padding:14px 0}
+  .job:first-child{border-top:0}
+  .stage{font-size:13px;color:var(--accent);font-weight:700}
+  .title{font-size:15px;margin:4px 0;word-break:break-all}
+  .muted{font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+  .thumb{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--bg)}
+  .thumb img{width:100%;aspect-ratio:9/12;object-fit:cover;display:block;cursor:zoom-in}
+  .thumb .cap{font-size:11px;color:var(--muted);padding:6px 8px;display:flex;justify-content:space-between;align-items:center}
+  .thumb button{border:1px solid var(--line);background:transparent;color:var(--text);
+    border-radius:7px;padding:3px 8px;font-size:11px;cursor:pointer}
+  .approve{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;
+    background:#2ea36b;color:#fff;font-weight:700;cursor:pointer}
+  video{width:100%;border-radius:12px;margin-top:10px;background:#000}
+  .chars{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{padding:7px 12px;border:1px solid var(--line);border-radius:99px;font-size:13px;cursor:pointer}
+  dialog{border:0;background:transparent;max-width:94vw}
+  dialog img{max-width:94vw;max-height:90vh;border-radius:12px}
+  dialog::backdrop{background:rgba(0,0,0,.8)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><b>Atlas Video</b><span class="pc" id="pc">● 내 PC 연결 확인 중</span></header>
+
+  <div class="modes" id="modes">
+    <button data-mode="video" class="on">영상</button>
+    <button data-mode="image">이미지만</button>
+    <button data-mode="character">캐릭터 만들기</button>
+  </div>
+  <div class="styles" id="styles">
+    <button data-style="anime" class="on">애니메이션</button>
+    <button data-style="realistic">실사</button>
+  </div>
+
+  <div class="card">
+    <label for="prompt">무엇을 만들까요? (스토리 한 줄, 대본, 역사 주제 무엇이든)</label>
+    <textarea id="prompt" rows="4">폐관 앞둔 극장의 영사기사와, 같은 자리에 생긴 온실의 관리자. 고장 난 축음기가 두 사람을 잇는다.</textarea>
+    <div class="row">
+      <span>길이</span><input type="number" id="seconds" value="30" min="5" max="600"><span class="muted">초</span>
+      <span style="margin-left:auto">종류</span>
+      <select id="genre">
+        <option value="story">감성 스토리</option>
+        <option value="drama">숏드라마</option>
+        <option value="history">역사 다큐</option>
+        <option value="shorts">쇼핑쇼츠</option>
+      </select>
+    </div>
+    <div class="toggles" id="toggles"></div>
+    <button class="go" id="go">이미지 먼저 만들기</button>
+  </div>
+
+  <div class="card">
+    <b>내 캐릭터</b><span class="muted"> 눌러서 입력에 @이름으로 넣기 (숏드라마 연속극)</span>
+    <div class="chars" id="chars"><span class="muted">아직 없음</span></div>
+  </div>
+
+  <div class="card"><b>작업</b><div id="jobs"><p class="muted">불러오는 중...</p></div></div>
+</div>
+<dialog id="viewer"><img id="viewerImg" alt=""></dialog>
+
+<script>
+const state = {mode:"video", style:"anime", toggles:{
+  consistency:true, narration:true, subtitle:true, vertical:true,
+  youtube:false, auto_approve_images:false}};
+const TOGGLE_LABELS = {consistency:"캐릭터 일관성", narration:"나레이션", subtitle:"자막",
+  vertical:"세로 영상", youtube:"유튜브 자동 업로드", auto_approve_images:"이미지 확인 없이 자동 진행"};
+
+function pick(containerId, key, attr){
+  document.querySelectorAll(`#${containerId} button`).forEach(b=>b.onclick=()=>{
+    state[key]=b.dataset[attr];
+    document.querySelectorAll(`#${containerId} button`).forEach(x=>x.classList.toggle("on",x===b));
+    document.getElementById("go").textContent =
+      state.mode==="video" ? "이미지 먼저 만들기" :
+      state.mode==="image" ? "이미지 만들기" : "캐릭터 시트 만들기";
+  });
+}
+pick("modes","mode","mode"); pick("styles","style","style");
+
+const tgl = document.getElementById("toggles");
+tgl.innerHTML = Object.entries(TOGGLE_LABELS).map(([k,label])=>
+  `<div class="toggle"><span>${label}</span>
+   <button class="switch ${state.toggles[k]?"on":""}" data-k="${k}" aria-label="${label}"></button></div>`).join("");
+tgl.querySelectorAll(".switch").forEach(b=>b.onclick=()=>{
+  state.toggles[b.dataset.k]=!state.toggles[b.dataset.k];
+  b.classList.toggle("on",state.toggles[b.dataset.k]);
+});
+
+document.getElementById("go").onclick = async ()=>{
+  const body = {prompt:document.getElementById("prompt").value,
+    seconds:+document.getElementById("seconds").value,
+    mode:state.mode, style:state.style,
+    genre:document.getElementById("genre").value, toggles:state.toggles};
+  const r = await fetch("/api/jobs",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  if(!r.ok){ alert((await r.json()).error||"실패"); return; }
+  refresh();
+};
+
+async function act(jobId, action, body){
+  await fetch(`/api/jobs/${jobId}/${action}`,{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  refresh();
+}
+const viewer=document.getElementById("viewer");
+viewer.onclick=()=>viewer.close();
+
+function jobHtml(job){
+  const imgs = (job.images||[]).map(img=>`
+    <div class="thumb">
+      <img src="${img.url}?t=${Date.now()}" alt="" onclick="document.getElementById('viewerImg').src=this.src;document.getElementById('viewer').showModal()">
+      <div class="cap"><span>${img.kind==="character"?img.owner+" 시트":"장면 이미지"}</span>
+      <button onclick="act('${job.id}','regenerate',{path:'${img.path}'})">다시 뽑기</button></div>
+    </div>`).join("");
+  const approve = job.status==="waiting_user"
+    ? `<button class="approve" onclick="act('${job.id}','approve')">이 이미지로 영상 만들기</button>` : "";
+  const video = job.result_url
+    ? `<video controls src="${job.result_url}"></video>
+       <p class="muted">저장 위치: ${job.result_path||""}</p>` : "";
+  const warn = (job.warnings||[]).map(w=>`<p class="muted">⚠ ${w}</p>`).join("");
+  return `<div class="job">
+    <span class="stage">${job.stage_label}${job.progress?" · "+job.progress:""}</span>
+    <div class="title">${job.input.prompt}</div>
+    <span class="muted">${job.input.mode} · ${job.input.style} · ${job.input.seconds}초 · ${job.created_at}</span>
+    ${job.error?`<p class="muted">오류: ${job.error}</p>`:""}${warn}
+    ${imgs?`<div class="grid">${imgs}</div>`:""}${approve}${video}</div>`;
+}
+
+async function refresh(){
+  try{
+    const jobs = await (await fetch("/api/jobs")).json();
+    document.getElementById("pc").textContent = "● 내 PC 연결됨";
+    document.getElementById("jobs").innerHTML =
+      jobs.length ? jobs.map(jobHtml).join("") : '<p class="muted">아직 작업이 없어요</p>';
+    const chars = await (await fetch("/api/characters")).json();
+    document.getElementById("chars").innerHTML = chars.length
+      ? chars.map(c=>`<span class="chip" onclick="document.getElementById('prompt').value+=' @${c.name}'">@${c.name}</span>`).join("")
+      : '<span class="muted">아직 없음</span>';
+  }catch(e){ document.getElementById("pc").textContent = "● 연결 끊김"; }
+}
+refresh(); setInterval(refresh, 2000);
+</script>
+</body>
+</html>

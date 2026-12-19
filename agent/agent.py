@@ -92,12 +92,44 @@ def add_tela_args(ap: argparse.ArgumentParser) -> None:
     ap.add_argument("--tela-port", type=int, default=8765)
 
 
+def run_pipeline_job(server: str, job: dict, args) -> None:
+    """서버 큐 작업 1건을 파이프라인으로 실행하고 단계/결과를 보고한다."""
+    from pipeline import MockVideoBackend, Pipeline, TelaVideoBackend
+    from image_gen import make_backend
+    sys_path = Path(__file__).resolve().parent.parent
+    import sys as _sys
+    _sys.path.insert(0, str(sys_path / "shared"))
+    from schema import JobInput
+    job_input = JobInput.from_dict(job["input"])
+    image_backend = make_backend(args.image_backend,
+                                 models_dir=args.image_models_dir)
+    tela = get_tela(args, Path("jobs"))
+    video_backend = TelaVideoBackend(tela) if tela else MockVideoBackend()
+    pipe = Pipeline(job_dir=Path("jobs") / job["id"], job=job_input,
+                    image_backend=image_backend, video_backend=video_backend,
+                    library_dir=Path("library") / "characters",
+                    on_stage=lambda st: http_json(
+                        "POST", f"{server}/api/relay/jobs/{job['id']}/result",
+                        {"status": "waiting_user" if st["stage"] == "waiting_user"
+                         else "running", "stage": st["stage"]}))
+    state = pipe.run()
+    status = {"done": "done", "waiting_user": "waiting_user"}.get(
+        state["stage"], "running")
+    http_json("POST", f"{server}/api/relay/jobs/{job['id']}/result",
+              {"status": status, "stage": state["stage"],
+               "result_path": state.get("result_path")})
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default="http://localhost:8000")
     ap.add_argument("--interval", type=float, default=3.0)
     ap.add_argument("--seconds", type=float, default=5.0, help="작업당 영상 길이(초)")
     ap.add_argument("--size", default=DEFAULT_SIZE, help="영상 크기 WxH (기본 544x960)")
+    ap.add_argument("--image-backend", choices=["mock", "sdxl"], default="mock",
+                    help="이미지 모델 백엔드 (sdxl은 모델 파일 필요)")
+    ap.add_argument("--image-models-dir",
+                    help="SDXL 체크포인트 폴더 (스타일별 파일)")
     add_tela_args(ap)
     args = ap.parse_args()
     print("GPU:", gpu_check())
@@ -105,19 +137,20 @@ def main():
         job = http_json("GET", f"{args.server}/api/relay/poll")
         if job.get("id"):
             try:
-                path = generate(job["prompt"], Path("videos") / job["id"], args)
-                http_json(
-                    "POST",
-                    f"{args.server}/api/relay/jobs/{job['id']}/result",
-                    {"status": "done", "result_path": str(path)},
-                )
+                if job.get("input"):
+                    run_pipeline_job(args.server, job, args)
+                else:  # 구버전 프롬프트만 있는 작업
+                    path = generate(job["prompt"], Path("videos") / job["id"], args)
+                    http_json("POST",
+                              f"{args.server}/api/relay/jobs/{job['id']}/result",
+                              {"status": "done", "stage": "done",
+                               "result_path": str(path)})
                 print("done", job["id"])
             except Exception as e:
-                http_json(
-                    "POST",
-                    f"{args.server}/api/relay/jobs/{job['id']}/result",
-                    {"status": "failed", "error": str(e)},
-                )
+                http_json("POST",
+                          f"{args.server}/api/relay/jobs/{job['id']}/result",
+                          {"status": "failed", "stage": "failed",
+                           "error": str(e)})
         time.sleep(args.interval)
 
 

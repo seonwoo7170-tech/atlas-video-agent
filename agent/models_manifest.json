@@ -1,7 +1,40 @@
 {
   "_comment": "다운로드 전에 공식 출처에서 URL/크기/SHA256을 채워 넣을 것. 해시 없는 파일은 받지 않는다.",
   "files": [
-    {"name": "tela.exe", "url": "", "sha256": "", "size": null, "dest": "bin/tela.exe"},
-    {"name": "checkpoint", "url": "", "sha256": "", "size": null, "dest": "models/checkpoint.safetensors"}
+    {
+      "name": "tela.exe",
+      "url": "",
+      "sha256": "",
+      "size": null,
+      "dest": "bin/tela.exe"
+    },
+    {
+      "name": "checkpoint",
+      "url": "",
+      "sha256": "",
+      "size": null,
+      "dest": "models/checkpoint.safetensors"
+    },
+    {
+      "name": "sdxl-anime",
+      "url": "",
+      "sha256": "",
+      "size": null,
+      "dest": "models/sdxl-anime.safetensors"
+    },
+    {
+      "name": "sdxl-realistic",
+      "url": "",
+      "sha256": "",
+      "size": null,
+      "dest": "models/sdxl-realistic.safetensors"
+    },
+    {
+      "name": "ip-adapter-faceid",
+      "url": "",
+      "sha256": "",
+      "size": null,
+      "dest": "models/ip-adapter-faceid-plusv2_sdxl.bin"
+    }
   ]
 }

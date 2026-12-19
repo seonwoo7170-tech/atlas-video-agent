@@ -1,0 +1,6 @@
+# SDXL 로컬 이미지 백엔드용 (사용자 PC에서 설치, mock 모드는 불필요)
+torch
+diffusers
+transformers
+accelerate
+Pillow

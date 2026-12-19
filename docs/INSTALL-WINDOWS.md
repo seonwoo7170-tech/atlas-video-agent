@@ -170,3 +170,21 @@ tela.exe serve --listen 127.0.0.1:8765 --models <models 폴더>
 tela 서버는 기본으로 `127.0.0.1`에만 열린다. 외부에 공개하지 말 것.
 꼭 열어야 하면 `TELA_API_KEY` 환경 변수를 설정하면 클라이언트가
 `Authorization: Bearer` 헤더를 붙여 보낸다.
+
+## 10. 이미지 파이프라인 웹 UI
+
+```powershell
+python server\main.py --port 8000 --mock-run
+```
+브라우저에서 http://127.0.0.1:8000 을 열면 입력/토글/이미지 확인 화면이 뜬다.
+mock-run은 모델 없이 흐름만 확인하는 모드다.
+
+실제 생성은 서버와 에이전트를 따로 띄운다:
+```powershell
+python server\main.py --port 8000
+python agent\agent.py --server http://localhost:8000 --models-dir "$env:LOCALAPPDATA\wowmaru" --image-backend sdxl --image-models-dir models
+```
+SDXL 사용 전 `pip install -r agent\requirements-image.txt` 와
+models 폴더에 스타일별 체크포인트(sdxl-anime.safetensors /
+sdxl-realistic.safetensors) 배치가 필요하다. 다운로드 URL/해시는
+agent/models_manifest.json에 채워 넣는다(해시 없으면 받지 않음).
